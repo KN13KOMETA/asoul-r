@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Client, Events, GatewayIntentBits } from "discord.js";
+import { Client, Collection, Events, GatewayIntentBits } from "discord.js";
 import {
   createTaggedError,
   ResultAsync,
@@ -40,8 +40,16 @@ export class Bot {
     this.#data = {
       localeStorage: new LocaleStorage(),
       client: new Client({ intents: [GatewayIntentBits.Guilds] }),
-      // @ts-expect-error
-      interactions: null,
+      interactions: {
+        commands: new Collection(),
+        contextMenus: new Collection(),
+        entryPoints: new Collection(),
+
+        autocompletes: new Collection(),
+        buttons: new Collection(),
+        modals: new Collection(),
+        selectMenus: new Collection(),
+      },
     };
   }
 
