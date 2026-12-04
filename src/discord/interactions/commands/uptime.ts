@@ -38,7 +38,7 @@ export default {
               Math.floor(process.uptime() * 1000),
             ),
           ),
-        }) + "\nsuper sus amongus",
+        }),
       ),
       (err) =>
         new DiscordInteractionError({ reason: "Failed to reply.", cause: err }),
