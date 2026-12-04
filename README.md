@@ -1,7 +1,8 @@
 # ASOUL Resurrected
 
 > Please note. This project is currently on rewrite for v2.\
-> If you need a working version check [v1](https://github.com/KN13KOMETA/asoul-r/releases/tag/v1.0.0)
+> If you need a working version check
+> [v1](https://github.com/KN13KOMETA/asoul-r/releases/tag/v1.0.0)
 
 Discord bot written in TS with discord.js.
 
@@ -22,10 +23,11 @@ if you want to check it for some reason.
 - [x] Github Actions
 - [x] Command Loader
 - [x] Localization
-- [ ] Module system for bot
-- [ ] Recursive module/command loading
-- [ ] Support for Discord: Subcommands, AutocompleteInteraction,
-      ButtonInteraction, StringSelectMenuInteraction, ModalSubmitInteraction
+- [x] Module system for bot
+- [x] Recursive module/command loading
+- [x] Support for Discord: AutocompleteInteraction, ButtonInteraction,
+      StringSelectMenuInteraction, ModalSubmitInteraction
+- [x] Support for Discord: Subcommands
 - [ ] Rate Limiting
 - [ ] Prop Tests
 - [ ] Docker

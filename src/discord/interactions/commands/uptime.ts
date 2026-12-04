@@ -4,12 +4,18 @@
 
 import { Locale, SlashCommandBuilder } from "discord.js";
 import { ResultAsync } from "resultar";
-import { type DiscordCommand, DiscordCommandError } from "@/discord/command.js";
+import {
+  type DiscordInteraction,
+  DiscordInteractionError,
+  DiscordInteractionType,
+} from "@/discord/interaction.js";
 import { getSplitTime, SplitTimeTop } from "@/format/time.js";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 
 export default {
+  type: DiscordInteractionType.Command,
+  localeSource: "guild",
   data: new SlashCommandBuilder()
     .setName("uptime")
     .setDescription(
@@ -35,6 +41,6 @@ export default {
         }),
       ),
       (err) =>
-        new DiscordCommandError({ reason: "Failed to reply.", cause: err }),
+        new DiscordInteractionError({ reason: "Failed to reply.", cause: err }),
     ).map(() => null),
-} satisfies DiscordCommand;
+} satisfies DiscordInteraction;
