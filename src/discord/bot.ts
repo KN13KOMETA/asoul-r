@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Client, Collection, Events, GatewayIntentBits } from "discord.js";
+import { Client, Events, GatewayIntentBits } from "discord.js";
 import {
   createTaggedError,
   ResultAsync,
@@ -11,11 +11,11 @@ import {
 } from "resultar";
 import type { DiscordBotModuleCollection } from "@/discord/bot/module.js";
 import {
-  commandsDir,
-  type DiscordCommandCollection,
-  type DiscordLoadCommandsError,
-  discordLoadCommands,
-} from "@/discord/command.js";
+  type DiscordInteractionError,
+  type DiscordInteractions,
+  discordLoadInteractions,
+  interactionsDir,
+} from "@/discord/interaction.js";
 import { env } from "@/env.js";
 import { LocaleStorage } from "@/locale-storage.js";
 import { createFileLogger } from "@/logger.js";
@@ -30,7 +30,7 @@ export class DiscordBotError extends createTaggedError({
 export interface BotData {
   localeStorage: LocaleStorage;
   client: Client;
-  commands: DiscordCommandCollection;
+  interactions: DiscordInteractions;
 }
 
 export class Bot {
@@ -40,16 +40,18 @@ export class Bot {
     this.#data = {
       localeStorage: new LocaleStorage(),
       client: new Client({ intents: [GatewayIntentBits.Guilds] }),
-      commands: new Collection(),
+      // @ts-expect-error
+      interactions: null,
     };
   }
 
-  #loadCommands(): ResultAsync<null, DiscordLoadCommandsError> {
-    return discordLoadCommands(commandsDir).map((commands) => {
-      for (const command of commands)
-        this.#data.commands.set(command.data.name, command);
-      return null;
-    });
+  #loadInteractions(): ResultAsync<null, DiscordInteractionError> {
+    return discordLoadInteractions(interactionsDir, true).map(
+      (interactions) => {
+        this.#data.interactions = interactions;
+        return null;
+      },
+    );
   }
 
   executeModules(
@@ -81,13 +83,13 @@ export class Bot {
 
     const tasks: ResultTask<null, DiscordBotError>[] = [];
 
-    // Add command loading task
+    // Add interactions loading task
     tasks.push(
       ResultTask.fromResultAsync(() =>
-        this.#loadCommands().mapErr(
+        this.#loadInteractions().mapErr(
           (err) =>
             new DiscordBotError({
-              reason: "Failed to load commands.",
+              reason: "Failed to load interactions.",
               cause: err,
             }),
         ),

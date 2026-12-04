@@ -2,23 +2,73 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Events, MessageFlags } from "discord.js";
+import { Events } from "discord.js";
 import type { DiscordBotModule } from "@/discord/bot/module.js";
+import { type CustomIdData, decodeCustomId } from "@/discord/interaction.js";
 import { createFileLogger } from "@/logger.js";
 
 const flogger = createFileLogger(import.meta.filename);
 
-export default (async ({ localeStorage, client, commands }) => {
-  // TODO: Rewrite this
-  client.on(Events.InteractionCreate, async (interaction) => {
-    if (!interaction.isChatInputCommand()) return;
+export default (async (data) => {
+  data.client.on(Events.InteractionCreate, async (interaction) => {
+    const { localeStorage, interactions } = data;
+    let execute: Function | undefined;
+    let name: string | null = null;
+    let customIdData: CustomIdData | null = null;
+    let interactionType = "";
 
-    const commandLogger = flogger.child({ command: interaction.commandName });
+    if (interaction.isChatInputCommand()) {
+      interactionType = "command";
+      name = interaction.commandName;
+      execute = interactions.commands.get(name)?.execute;
+    } else if (interaction.isContextMenuCommand()) {
+      interactionType = "contextMenu";
+      name = interaction.commandName;
+      execute = interactions.contextMenus.get(name)?.execute;
+    } else if (interaction.isPrimaryEntryPointCommand()) {
+      interactionType = "entryPoint";
+      name = interaction.commandName;
+      execute = interactions.entryPoints.get(name)?.execute;
+    } else if (interaction.isAutocomplete()) {
+      interactionType = "autocomplete";
+      name = interaction.commandName;
+      execute = interactions.autocompletes.get(name)?.execute;
+    } else if (interaction.isButton()) {
+      interactionType = "button";
+      decodeCustomId(interaction.customId).match(
+        (data) => {
+          customIdData = data;
+          execute = interactions.buttons.get(data.prefix)?.execute;
+        },
+        (err) => flogger.info(err),
+      );
+    } else if (interaction.isModalSubmit()) {
+      interactionType = "modal";
+      decodeCustomId(interaction.customId).match(
+        (data) => {
+          customIdData = data;
+          execute = interactions.modals.get(data.prefix)?.execute;
+        },
+        (err) => flogger.info(err),
+      );
+    } else if (interaction.isAnySelectMenu()) {
+      interactionType = "selectmenu";
+      decodeCustomId(interaction.customId).match(
+        (data) => {
+          customIdData = data;
+          execute = interactions.selectMenus.get(data.prefix)?.execute;
+        },
+        (err) => flogger.info(err),
+      );
+    }
 
-    const command = commands.get(interaction.commandName);
+    const interactionLogger =
+      name != null
+        ? flogger.child({ interactionType, commandName: name })
+        : flogger.child({ interactionType, customIdData });
 
-    if (!command) {
-      commandLogger.error(`Command not found.`);
+    if (!execute) {
+      interactionLogger.error(`Interaction not found.`);
       return;
     }
 
@@ -27,21 +77,11 @@ export default (async ({ localeStorage, client, commands }) => {
     await localeStorage.run(
       discordLocale,
       async () =>
-        await command.execute(interaction).match(
+        await execute?.(interaction).match(
           () => {},
-          async (err) => {
-            commandLogger.error(err);
-            if (interaction.replied || interaction.deferred) {
-              await interaction.followUp({
-                content: "There was an error while executing this command!",
-                flags: MessageFlags.Ephemeral,
-              });
-            } else {
-              await interaction.reply({
-                content: "There was an error while executing this command!",
-                flags: MessageFlags.Ephemeral,
-              });
-            }
+          async (err: unknown) => {
+            interactionLogger.error(err);
+            // NOTE: Maybe add a webhook here
           },
         ),
     );
